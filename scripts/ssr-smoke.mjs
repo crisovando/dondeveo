@@ -5,7 +5,7 @@
 // tags, the LCP hero image, and the __HOME_DATA__ hydration payload — plus a
 // local fetch against a Hono app that mirrors the api/ wiring to assert the
 // Cache-Control header.
-import { renderHomeHtml, renderShellHtml } from "../dist-ssr/render.js";
+import { renderDetailMetaHtml, renderHomeHtml, renderShellHtml } from "../dist-ssr/render.js";
 import { Hono } from "hono";
 
 const REQ_CACHE = "public, s-maxage=300, stale-while-revalidate=86400";
@@ -118,8 +118,42 @@ console.log(
   `\nrenderShellHtml length=${shell.length} cache-fallback ok=${shell.includes('<div id="app">')}`,
 );
 
-if (httpFailed) {
-  console.error(`\nSmoke: HTTP layer ${httpFailed} check(s) failed.`);
+const detailMetaHtml = renderDetailMetaHtml({
+  title: 'Película "Especial" & $100 <Test> — Donde veo',
+  description: 'Disponible en Netflix. Una historia "épica" & única.',
+  image: "https://image.tmdb.org/t/p/w780/backdrop.jpg",
+  url: "https://dondeveo.vercel.app/detail/movie/550",
+  ogType: "video.movie",
+});
+
+const detailChecks = [
+  [
+    "detail meta escapes title & special chars",
+    detailMetaHtml.includes(
+      "<title>Película &quot;Especial&quot; &amp; $100 &lt;Test&gt; — Donde veo</title>",
+    ),
+  ],
+  [
+    "detail meta injects og:image",
+    detailMetaHtml.includes(
+      '<meta property="og:image" content="https://image.tmdb.org/t/p/w780/backdrop.jpg" />',
+    ),
+  ],
+  [
+    "detail meta replaces default og:title",
+    !detailMetaHtml.includes('content="Donde veo la peli"'),
+  ],
+  ["detail meta preserves root app shell", detailMetaHtml.includes('<div id="app">')],
+];
+
+let detailFailed = 0;
+for (const [name, ok] of detailChecks) {
+  console.log(`${ok ? "PASS" : "FAIL"}  ${name}`);
+  if (!ok) detailFailed += 1;
+}
+
+if (httpFailed || detailFailed) {
+  console.error(`\nSmoke: ${httpFailed + detailFailed} check(s) failed.`);
   process.exit(1);
 }
-console.log("\nSmoke: ALL CHECKS PASSED ✅ (render + HTTP wrapper)");
+console.log("\nSmoke: ALL CHECKS PASSED ✅ (render + detail meta + HTTP wrapper)");

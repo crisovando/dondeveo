@@ -11,7 +11,16 @@ export interface SsrHomeParams {
   genres: Genres[];
 }
 
+export interface DetailMetaParams {
+  title: string;
+  description: string;
+  image: string;
+  url: string;
+  ogType: "video.movie" | "video.tv_show";
+}
+
 export function renderHomeHtml(params: SsrHomeParams): string;
+export function renderDetailMetaHtml(params: DetailMetaParams): string;
 export function renderShellHtml(): string;
 `;
 

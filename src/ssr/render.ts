@@ -12,6 +12,14 @@ export interface SsrHomeParams {
   genres: Genres[];
 }
 
+export interface DetailMetaParams {
+  title: string;
+  description: string;
+  image: string;
+  url: string;
+  ogType: "video.movie" | "video.tv_show";
+}
+
 const APP_MARKER = `<div id="app">`;
 const APP_CLOSE = `</div>`;
 
@@ -114,6 +122,47 @@ export function renderHomeHtml({ path, data, genres }: SsrHomeParams): string {
   const serialized = JSON.stringify(mapped).replace(/</g, "\\u003c");
 
   return injectSsrMarkup(appHtml, serialized);
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+const REPLACED_META_RE =
+  /<meta\b[^>]*\b(?:name|property)=["'](?:description|og:(?:type|title|description|image|url)|twitter:(?:title|description|image))["'][^>]*>\s*/gi;
+
+export function renderDetailMetaHtml({
+  title,
+  description,
+  image,
+  url,
+  ogType,
+}: DetailMetaParams): string {
+  const safeTitle = escapeHtml(title);
+  const safeDescription = escapeHtml(description);
+  const safeImage = escapeHtml(image);
+  const safeUrl = escapeHtml(url);
+
+  const metaTags = [
+    `<title>${safeTitle}</title>`,
+    `<meta name="description" content="${safeDescription}" />`,
+    `<meta property="og:type" content="${ogType}" />`,
+    `<meta property="og:title" content="${safeTitle}" />`,
+    `<meta property="og:description" content="${safeDescription}" />`,
+    `<meta property="og:image" content="${safeImage}" />`,
+    `<meta property="og:url" content="${safeUrl}" />`,
+    `<meta name="twitter:title" content="${safeTitle}" />`,
+    `<meta name="twitter:description" content="${safeDescription}" />`,
+    `<meta name="twitter:image" content="${safeImage}" />`,
+  ].join("\n    ");
+
+  const withoutDefaults = rawTemplate.replace(REPLACED_META_RE, "");
+  return withoutDefaults.replace(/<title>[\s\S]*?<\/title>/i, () => metaTags);
 }
 
 // Full empty shell (the app boots client-side) — used as the degraded fallback

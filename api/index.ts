@@ -43,6 +43,7 @@ app.onError((err, c) => {
 
 app.get("/", ssrController.getHomeSsr);
 app.get("/home", ssrController.getHomeSsr);
+app.get("/detail/:type/:id", ssrController.getDetailSsr);
 app.route("/api", api);
 
 export default handle(app);

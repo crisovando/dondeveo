@@ -1,13 +1,15 @@
 import { useCallback, useState } from "preact/hooks";
 import { VNode } from "preact";
-import { Dices, Minus, Play, Plus, Star } from "lucide-preact";
+import { Dices, Minus, Play, Plus, Share2, Star } from "lucide-preact";
 import { ButtonHero } from "@/components/ButtonHero";
 import { Hero } from "@/components/Hero";
 import { AudioVisualDto, DetailItem } from "@/shared/types";
 import { isFavorite, removeFromFavorites } from "@/signals/favorites";
 import { isInRoulette, isRouletteFull, toggleRoulette } from "@/signals/roulette";
 import { AddFavoriteModal } from "@/components/AddFavoriteModal";
+import { ShareModal } from "@/components/ShareModal";
 import { formatRuntime, formatSeasonCount, mediaTypeLabel } from "@/helpers/utils";
+import { SharePayload, buildSharePayload, prefersNativeShare, shareNative } from "@/helpers/share";
 import { HeroProviders } from "./HeroProviders";
 import { TrailerModal } from "./TrailerModal";
 import styles from "./HeroDetail.module.css";
@@ -19,6 +21,7 @@ interface HeroDetailProps {
 export function HeroDetail({ movie }: HeroDetailProps) {
   const [showModal, setShowModal] = useState(false);
   const [showTrailer, setShowTrailer] = useState(false);
+  const [sharePayload, setSharePayload] = useState<SharePayload | null>(null);
   // movie is Partial<DetailItem>; the id is only present when the page has
   // enough data to render (guarded by hasData in Detail.tsx), so keep the
   // undefined case out of the favorite handlers and button state.
@@ -43,7 +46,25 @@ export function HeroDetail({ movie }: HeroDetailProps) {
     });
   };
 
+  const handleShareClick = async () => {
+    if (id === undefined) return;
+    const payload = buildSharePayload({
+      id,
+      mediaType: movie.mediaType ?? "movie",
+      title: movie.title ?? "",
+      providers: movie.providers,
+    });
+
+    if (prefersNativeShare()) {
+      const result = await shareNative(payload);
+      if (result !== "failed") return;
+    }
+
+    setSharePayload(payload);
+  };
+
   const closeTrailer = useCallback(() => setShowTrailer(false), []);
+  const closeShare = useCallback(() => setSharePayload(null), []);
 
   const facts: Array<string | VNode> = [];
   if (movie.mediaType) facts.push(mediaTypeLabel(movie.mediaType));
@@ -118,6 +139,14 @@ export function HeroDetail({ movie }: HeroDetailProps) {
                 Tráiler
               </ButtonHero>
             )}
+            <ButtonHero
+              variant="secondary"
+              icon={<Share2 />}
+              onClick={handleShareClick}
+              aria-label={`Compartir ${movie.title ?? "título"}`}
+            >
+              Compartir
+            </ButtonHero>
           </Hero.Actions>
         </Hero.Overlay>
       </Hero>
@@ -132,6 +161,15 @@ export function HeroDetail({ movie }: HeroDetailProps) {
 
       {showModal && (
         <AddFavoriteModal movie={movie as AudioVisualDto} onClose={() => setShowModal(false)} />
+      )}
+
+      {sharePayload && (
+        <ShareModal
+          payload={sharePayload}
+          movieTitle={movie.title ?? ""}
+          mediaLabel={mediaTypeLabel(movie.mediaType)}
+          onClose={closeShare}
+        />
       )}
     </>
   );

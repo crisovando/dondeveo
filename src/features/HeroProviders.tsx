@@ -1,6 +1,7 @@
 import { ProviderWithType } from "@/shared/types";
 import { useWatchProviders } from "@/hooks/useWatchProviders";
 import { isStreamProvider } from "@/hooks/useProvidersMap";
+import { formatProviderName } from "@/helpers/utils";
 import styles from "./HeroProviders.module.css";
 import { Cast } from "lucide-preact";
 
@@ -9,21 +10,6 @@ interface HeroProvidersProps {
   id?: number;
   title?: string;
   providers?: ProviderWithType[];
-}
-
-const BUILTIN_LABELS: Record<string, string> = {
-  Netflix: "Netflix",
-  "Amazon Prime Video": "Prime Video",
-  "Disney Plus": "Disney+",
-  Max: "Max",
-  "Apple TV Plus": "Apple TV+",
-  "HBO Max": "Max",
-  Paramount: "Paramount+",
-  "Paramount Plus": "Paramount+",
-};
-
-function labelFor(provider: ProviderWithType): string {
-  return BUILTIN_LABELS[provider.providerName] ?? provider.providerName;
 }
 
 export function HeroProviders({ type, id, title, providers }: HeroProvidersProps) {
@@ -59,23 +45,26 @@ export function HeroProviders({ type, id, title, providers }: HeroProvidersProps
         Donde ver
       </span>
       <span class={styles.logos}>
-        {stream.slice(0, 4).map((provider) => (
-          <span
-            class={styles.chip}
-            key={provider.providerId}
-            title={labelFor(provider)}
-            aria-label={`Disponible en ${labelFor(provider)}`}
-          >
-            <img
-              src={`https://image.tmdb.org/t/p/w92${provider.logoPath}`}
-              alt=""
-              class={styles.logo}
-              loading="lazy"
-              decoding="async"
-            />
-            <span class={styles.name}>{labelFor(provider)}</span>
-          </span>
-        ))}
+        {stream.slice(0, 4).map((provider) => {
+          const displayName = formatProviderName(provider.providerName);
+          return (
+            <span
+              class={styles.chip}
+              key={provider.providerId}
+              title={displayName}
+              aria-label={`Disponible en ${displayName}`}
+            >
+              <img
+                src={`https://image.tmdb.org/t/p/w92${provider.logoPath}`}
+                alt=""
+                class={styles.logo}
+                loading="lazy"
+                decoding="async"
+              />
+              <span class={styles.name}>{displayName}</span>
+            </span>
+          );
+        })}
       </span>
     </div>
   );

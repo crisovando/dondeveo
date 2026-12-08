@@ -9,6 +9,10 @@
       "destination": "/api"
     },
     {
+      "source": "/detail/:type/:id",
+      "destination": "/api"
+    },
+    {
       "source": "/api/(.*)",
       "destination": "/api"
     },
