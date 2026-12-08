@@ -234,7 +234,7 @@ export function Roulette() {
                     <ImgTmdb
                       type="poster"
                       size="w342"
-                      src={winner.poster}
+                      src={winner.poster ?? undefined}
                       alt={`Póster de ${winner.title}`}
                     />
                   </div>
@@ -276,7 +276,7 @@ export function Roulette() {
                       <ImgTmdb
                         type="poster"
                         size="w185"
-                        src={entry.poster}
+                        src={entry.poster ?? undefined}
                         alt={`Póster de ${entry.title}`}
                       />
                     </div>

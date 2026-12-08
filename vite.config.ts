@@ -1,4 +1,4 @@
-import { defineConfig } from "vite";
+import { defineConfig } from "vitest/config";
 import preact from "@preact/preset-vite";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -155,5 +155,9 @@ export default defineConfig({
       "@shared": path.resolve(__dirname, "./shared"),
       "@service": path.resolve(__dirname, "./service"),
     },
+  },
+  test: {
+    include: ["server/**/*.test.ts"],
+    environment: "node",
   },
 });

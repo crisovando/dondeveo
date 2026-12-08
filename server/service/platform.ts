@@ -17,6 +17,8 @@ interface ProviderInfo {
 
 let providerInfoCache: { providers: Map<number, ProviderInfo>; expiresAt: number } | null = null;
 
+const PLATFORM_MIN_VOTES = 100;
+
 const popularParams = (providerId: number, page: number) => {
   const params = new URLSearchParams({
     watch_region: "AR",
@@ -25,6 +27,7 @@ const popularParams = (providerId: number, page: number) => {
     page: String(page),
   });
   params.set("with_watch_providers", String(providerId));
+  params.set("vote_count.gte", String(PLATFORM_MIN_VOTES));
   return params;
 };
 

@@ -304,7 +304,7 @@ function buildParams(
   const range = DATE_RANGE[mediaType];
   if (filters.fromYear) params.set(range.from, `${filters.fromYear}-01-01`);
   const toYear = filters.toYear ?? collection.toYear;
-  if (toYear) params.set(range.to, `${toYear}-12-31`);
+  params.set(range.to, toYear ? `${toYear}-12-31` : new Date().toISOString().slice(0, 10));
 
   // Restricting to AR flatrate availability is the server-side equivalent of
   // search's client-side "solo en streaming" filter.

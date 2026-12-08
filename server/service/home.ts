@@ -17,6 +17,10 @@ import { PlatformRow, ProviderWithType } from "../../src/shared/types";
 const LIMIT_TREND = 10;
 const MAX_PLATFORMS = 4;
 const RELEASES_WINDOW_DAYS = 45;
+const RELEASES_MIN_VOTES = 10;
+const PLATFORM_POOL = 30;
+
+const isoDay = (date: Date) => date.toISOString().slice(0, 10);
 
 // Keyword IDs for adult/fanservice anime content excluded from the discover
 // query. Resolved against the TMDB /search/keyword endpoint and verified to
@@ -57,10 +61,11 @@ const newReleasesParams = (providerIds: string) => {
     with_watch_monetization_types: "flatrate",
     sort_by: "primary_release_date.desc",
   });
-  const cutoff = new Date(Date.now() - RELEASES_WINDOW_DAYS * 24 * 60 * 60 * 1000)
-    .toISOString()
-    .slice(0, 10);
-  params.set("primary_release_date.gte", cutoff);
+  const today = new Date();
+  const cutoff = new Date(today.getTime() - RELEASES_WINDOW_DAYS * 24 * 60 * 60 * 1000);
+  params.set("primary_release_date.gte", isoDay(cutoff));
+  params.set("primary_release_date.lte", isoDay(today));
+  params.set("vote_count.gte", String(RELEASES_MIN_VOTES));
   return params;
 };
 
@@ -80,7 +85,7 @@ async function resolvePlatforms(): Promise<PlatformRow[]> {
     );
 
     const selected = (response.results ?? [])
-      .filter((provider) => isStreamingPlatform(provider.provider_name))
+      .filter((provider) => isStreamingPlatform(provider.provider_id))
       .sort((a, b) => a.display_priority - b.display_priority)
       .slice(0, MAX_PLATFORMS);
 
@@ -99,11 +104,11 @@ async function resolvePlatforms(): Promise<PlatformRow[]> {
           logoPath: provider.logo_path ?? "",
           movies:
             moviesResult.status === "fulfilled"
-              ? moviesResult.value.results.slice(0, LIMIT_TREND).map(mapToAudioVisualDto)
+              ? moviesResult.value.results.slice(0, PLATFORM_POOL).map(mapToAudioVisualDto)
               : [],
           tv:
             tvResult.status === "fulfilled"
-              ? tvResult.value.results.slice(0, LIMIT_TREND).map(mapToAudioVisualDto)
+              ? tvResult.value.results.slice(0, PLATFORM_POOL).map(mapToAudioVisualDto)
               : [],
         };
       }),
@@ -120,7 +125,7 @@ async function resolvePlatforms(): Promise<PlatformRow[]> {
 
 export async function buildHome() {
   const platforms = await resolvePlatforms();
-  const providerIds = platforms.map((p) => p.providerId).join(",");
+  const providerIds = platforms.map((p) => p.providerId).join("|");
 
   const settled = await Promise.allSettled([
     fetchTMDB<TrendingResponse>("/trending/all/day"),
@@ -184,8 +189,8 @@ export async function buildHome() {
   const filteredMostPopularAR = filterSeen(mostPopularAR);
   const filteredPlatforms = platforms.map((platform) => ({
     ...platform,
-    movies: filterSeen(platform.movies),
-    tv: filterSeen(platform.tv),
+    movies: filterSeen(platform.movies).slice(0, LIMIT_TREND),
+    tv: filterSeen(platform.tv).slice(0, LIMIT_TREND),
   }));
   const filteredTopRatedMovies = filterSeen(rawTopRatedMovies);
   const filteredTopRatedTv = filterSeen(rawTopRatedTv);
