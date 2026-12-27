@@ -18,11 +18,11 @@ function providerKey(type: string, id: number): string {
 }
 
 export async function search(query: string, page: number): Promise<SearchData> {
-  const path = `${BASE_PATH}?query=${query}&page=${page}`;
+  const params = new URLSearchParams({ query, page: String(page) });
 
   // TMDb failures propagate up: an outage must surface as a real API error,
   // not as an empty result set that looks like "no matches".
-  const { results = [], total_results = 0 } = await fetchTMDB<SearchMultiResponse>(path);
+  const { results = [], total_results = 0 } = await fetchTMDB<SearchMultiResponse>(BASE_PATH, params);
 
   const audiovisuals = results
     .filter((result) => result.media_type === "movie" || result.media_type === "tv")
