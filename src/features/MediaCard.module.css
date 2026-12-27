@@ -1,10 +1,12 @@
 .cardWrapper {
   position: relative;
+  min-width: 0;
 }
 
 .cardResult {
   display: flex;
   flex-direction: column;
+  min-width: 0;
   gap: var(--space-xs);
   cursor: pointer;
   color: inherit;

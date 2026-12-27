@@ -7,6 +7,7 @@ import { useSearchData } from "@/hooks/useSearchData";
 import { navigateToDetail } from "@/helpers/navigation";
 import { searchSession, searchFilters, resetSearchFilters } from "@/signals/search";
 import { AudioVisualDto } from "@/shared/types";
+import "@/styles/pages.css";
 
 export function Search() {
   const { route } = useLocation();
